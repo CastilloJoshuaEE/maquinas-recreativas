@@ -31,6 +31,10 @@ class SmokeTestCase extends TestCase
         $ch = curl_init('http://localhost:8000/api/public/reset-rate-limits');
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'User-Agent: PHPUnit-Test',
+            'X-App-Env: testing',
+        ]);
         curl_exec($ch);
         curl_close($ch);
     }
@@ -59,11 +63,14 @@ class SmokeTestCase extends TestCase
         $ch = curl_init($this->baseUrl . '/api/public/health');
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-        curl_setopt($ch, CURLOPT_NOBODY, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'User-Agent: PHPUnit-Test',
+            'X-App-Env: testing',
+        ]);
         curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        return $httpCode !== 0;
+        unset($ch);
+        return $httpCode === 200;
     }
 
     /**
@@ -121,10 +128,27 @@ class SmokeTestCase extends TestCase
         
         $this->testUserId = $registerResponse['id'] ?? null;
         $this->testUserUsername = $registerResponse['usuario_asignado'] ?? null;
+
+        // El endpoint POST /administrador/usuarios no devuelve usuario_asignado
+        if (!$this->testUserUsername && $this->testUserId) {
+            $usersResponse = $this->makeRequest('GET', '/administrador/usuarios');
+            if ($this->isSuccessResponse($usersResponse)) {
+                foreach ($usersResponse['usuarios'] ?? [] as $usuario) {
+                    if (($usuario['id'] ?? null) === $this->testUserId) {
+                        $this->testUserUsername = $usuario['usuario_asignado'] ?? null;
+                        break;
+                    }
+                }
+            }
+        }
         
         // Cerrar sesión de admin
         $this->makeRequest('POST', '/usuario/logout', []);
         $this->clearCookies();
+
+        if (!$this->testUserUsername) {
+            return false;
+        }
         
         // Login como el técnico
         $loginResponse = $this->makeRequest('POST', '/usuario/login', [
@@ -216,6 +240,8 @@ class SmokeTestCase extends TestCase
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/json',
                 'Accept: application/json',
+                'User-Agent: PHPUnit-Test',
+                'X-App-Env: testing',
             ],
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_COOKIEFILE     => $this->cookieFile,

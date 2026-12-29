@@ -238,9 +238,8 @@ class Database
      */
     public function callScalarProcedure(string $procName, array $params = []): mixed
     {
-        $placeholders = implode(', ', array_fill(0, count($params), '?'));
-
         if ($this->isPostgreSQL()) {
+            $placeholders = implode(', ', array_fill(0, count($params), '?'));
             $stmt = $this->prepare("SELECT {$procName}({$placeholders}) AS resultado");
             $stmt->execute($params);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -248,7 +247,11 @@ class Database
             return $row['resultado'] ?? null;
         }
 
-        $stmt = $this->prepare("CALL {$procName}({$placeholders}, @resultado)");
+        $args = array_fill(0, count($params), '?');
+        $args[] = '@resultado';
+        $argList = implode(', ', $args);
+
+        $stmt = $this->prepare("CALL {$procName}({$argList})");
         $stmt->execute($params);
         $stmt->closeCursor();
 
@@ -327,20 +330,22 @@ class Database
             ];
         }
 
-        $placeholders = implode(', ', array_fill(0, count($params), '?'));
-        $sql = "CALL {$name}({$placeholders}, @{$outVariable})";
+        $args = array_fill(0, count($params), '?');
+        $args[] = "@{$outVariable}";
+        $argList = implode(', ', $args);
+        $sql = "CALL {$name}({$argList})";
 
         $stmt = $this->prepare($sql);
         $stmt->execute($params);
-
-        $result = $this->queryOne("SELECT @{$outVariable} as result");
-
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $stmt->closeCursor();
         $this->clearPendingResults();
 
+        $result = $this->queryOne("SELECT @{$outVariable} as result");
+
         return [
             'result' => $result['result'] ?? null,
-            'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC) ?? [],
+            'rows' => $rows,
         ];
     }
 

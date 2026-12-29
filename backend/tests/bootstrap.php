@@ -17,11 +17,13 @@ require_once $autoloadPath;
 // CONFIGURAR ENTORNO DE PRUEBAS
 // =============================================
 // Cargar variables de entorno para pruebas
-$envFile = __DIR__ . '/../.env.testing';
-if (file_exists($envFile)) {
-    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+$testingEnvFile = __DIR__ . '/../.env.testing';
+$loadedTestingEnv = false;
+if (file_exists($testingEnvFile)) {
+    $lines = file($testingEnvFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        if (strpos($line, '=') !== false && strpos($line, '#') !== 0) {
+        $line = trim($line);
+        if ($line !== '' && strpos($line, '=') !== false && strpos($line, '#') !== 0) {
             list($key, $value) = explode('=', $line, 2);
             $key = trim($key);
             $value = trim($value, " \"'");
@@ -30,6 +32,7 @@ if (file_exists($envFile)) {
             $_SERVER[$key] = $value;
         }
     }
+    $loadedTestingEnv = true;
 }
 
 if (!defined('TEST_ENVIRONMENT')) {
@@ -50,18 +53,21 @@ error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
 // =============================================
-// CARGAR VARIABLES DE ENTORNO DESDE .env
+// CARGAR VARIABLES DE ENTORNO DESDE .env (solo fallback)
 // =============================================
-$envFile = __DIR__ . '/../.env';
-if (file_exists($envFile)) {
-    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        if (strpos($line, '=') !== false && strpos($line, '#') !== 0) {
-            list($key, $value) = explode('=', $line, 2);
-            $key = trim($key);
-            $value = trim($value, " \"'");
-            putenv("$key=$value");
-            $_ENV[$key] = $value;
+if (!$loadedTestingEnv) {
+    $envFile = __DIR__ . '/../.env';
+    if (file_exists($envFile)) {
+        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line !== '' && strpos($line, '=') !== false && strpos($line, '#') !== 0) {
+                list($key, $value) = explode('=', $line, 2);
+                $key = trim($key);
+                $value = trim($value, " \"'");
+                putenv("$key=$value");
+                $_ENV[$key] = $value;
+            }
         }
     }
 }

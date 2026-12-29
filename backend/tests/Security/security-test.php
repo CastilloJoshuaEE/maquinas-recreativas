@@ -18,9 +18,9 @@ if (!file_exists($autoloadPath)) {
 require_once $autoloadPath;
 
 // Cargar configuración
-$bootstrapEnv = $projectRoot . '/Bootstrap/env.php';
+$bootstrapEnv = $projectRoot . '/Config/env.php';
 if (!file_exists($bootstrapEnv)) {
-    die("Error: No se encuentra Bootstrap/env.php en: " . $bootstrapEnv . "\n");
+    die("Error: No se encuentra Config/env.php en: " . $bootstrapEnv . "\n");
 }
 require_once $bootstrapEnv;
 

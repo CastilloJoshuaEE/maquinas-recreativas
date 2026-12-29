@@ -3,12 +3,12 @@
  * maquinas_recreativas/backend/bootstrap/app.php - Bootstrap Application
  * 
  * Inicializa todos los componentes del sistema en el orden correcto:
- * 1. Configuración de errores y entorno
- * 2. Variables de entorno
- * 3. Autoloader
- * 4. Configuración de sesión
- * 5. Headers de seguridad
- * 6. Contenedor de dependencias
+ * 1. Definir constantes base
+ * 2. Configuración de errores
+ * 3. Autoloader de Composer (PRIMERO)
+ * 4. Cargar EnvManager y variables de entorno
+ * 5. Constantes globales
+ * 6. Configuración de la aplicación
  * 
  * @package maquinas_recreativas\Bootstrap
  * @author Tu Equipo
@@ -16,65 +16,94 @@
  */
 
 // =============================================
-// 1. CONFIGURACIÓN DE ERRORES
+// 1. DEFINIR BASE_PATH SI NO ESTÁ DEFINIDA
+// =============================================
+if (!defined('BASE_PATH')) {
+    define('BASE_PATH', dirname(__DIR__));
+}
+
+// =============================================
+// 2. CONFIGURACIÓN DE ERRORES
 // =============================================
 ini_set('display_errors', '1');
 ini_set('display_startup_errors', '1');
 error_reporting(E_ALL);
 
-// Buffer de salida para manejar headers
-//ob_start();
-
 // Eliminar headers sensibles
 header_remove('X-Powered-By');
 
 // =============================================
-// 2. VARIABLES DE ENTORNO
+// 3. AUTOLOADER DE COMPOSER - ¡PRIMERO!
 // =============================================
-require_once __DIR__ . '/env.php';
-
-// =============================================
-// 3. AUTOLOADER DE COMPOSER
-// =============================================
-$autoloadPath = __DIR__ . '/../vendor/autoload.php';
+$autoloadPath = BASE_PATH . '/vendor/autoload.php';
 if (!file_exists($autoloadPath)) {
     die("Error: Ejecuta 'composer install' primero.");
 }
 require_once $autoloadPath;
 
 // =============================================
-// 4. CONSTANTES GLOBALES
+// 4. DETECTAR ENTORNO Y CARGAR ENVMANAGER
 // =============================================
-require_once __DIR__ . '/../Config/constants.php';
-require_once __DIR__ . '/cors.php';
+require_once BASE_PATH . '/Config/env.php';
+
+// EnvManager detecta automáticamente testing / development / production
+// y define TEST_ENVIRONMENT si corresponde.
+\maquinas_recreativas\Config\EnvManager::load();
 
 // =============================================
-// 5. CONFIGURACIÓN DE SESIÓN
+// 5. CONSTANTES GLOBALES
 // =============================================
-require_once __DIR__ . '/session.php';
+require_once BASE_PATH . '/Config/constants.global.php';
+require_once BASE_PATH . '/Config/constants.php';
 
 // =============================================
-// 6. HEADERS DE SEGURIDAD
+// 6. CORS
 // =============================================
-require_once __DIR__ . '/security.php';
-require_once __DIR__ . '/rate_limit.php';
-// =============================================
-// 7. DETECTAR ENTORNO DE PRUEBAS
-// =============================================
-$isTestEnvironment = (
-    (isset($_SERVER['HTTP_USER_AGENT']) && strpos($_SERVER['HTTP_USER_AGENT'], 'PHPUnit') !== false) ||
-    (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/test') !== false) ||
-    (isset($_GET['test']))
-);
+if (file_exists(BASE_PATH . '/bootstrap/cors.php')) {
+    require_once BASE_PATH . '/bootstrap/cors.php';
+}
 
-if ($isTestEnvironment && !defined('TEST_ENVIRONMENT')) {
+// =============================================
+// 7. CONFIGURACIÓN DE LA APLICACIÓN
+// =============================================
+require_once BASE_PATH . '/Config/app.php';
+
+// =============================================
+// 8. CONFIGURACIÓN DE SESIÓN
+// =============================================
+if (file_exists(BASE_PATH . '/bootstrap/session.php')) {
+    require_once BASE_PATH . '/bootstrap/session.php';
+}
+
+// =============================================
+// 9. HEADERS DE SEGURIDAD
+// =============================================
+if (file_exists(BASE_PATH . '/bootstrap/security.php')) {
+    require_once BASE_PATH . '/bootstrap/security.php';
+}
+if (file_exists(BASE_PATH . '/bootstrap/rate_limit.php')) {
+    require_once BASE_PATH . '/bootstrap/rate_limit.php';
+}
+
+// =============================================
+// 10. CONFIRMAR ENTORNO DE PRUEBAS
+// =============================================
+if (\maquinas_recreativas\Config\EnvManager::isTesting() && !defined('TEST_ENVIRONMENT')) {
     define('TEST_ENVIRONMENT', true);
 }
 
 // =============================================
-// 8. INICIALIZAR CONTENEDOR DE DEPENDENCIAS
+// 11. INICIALIZAR CONTENEDOR DE DEPENDENCIAS
 // =============================================
-require_once __DIR__ . '/../Config/dependencies.php';
-// Cargar Redis y configurar sesiones
+if (file_exists(BASE_PATH . '/Config/dependencies.php')) {
+    require_once BASE_PATH . '/Config/dependencies.php';
+}
 
-require_once __DIR__ . '/redis.php';
+// =============================================
+// 12. CARGAR REDIS
+// =============================================
+if (file_exists(BASE_PATH . '/bootstrap/redis.php')) {
+    require_once BASE_PATH . '/bootstrap/redis.php';
+}
+
+error_log("Bootstrap: Aplicación inicializada correctamente");

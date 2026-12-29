@@ -156,25 +156,75 @@ class PDOUsuarioRepository implements UsuarioRepository
     {
         return $this->searchByEmail($email);
     }
+public function searchByUsuarioAsignado(string $usuarioAsignado): ?Usuario
+{
+    $cacheKey = "usuario:username:{$usuarioAsignado}";
 
-    public function searchByUsuarioAsignado(string $usuarioAsignado): ?Usuario
-    {
-        $cacheKey = "usuario:username:{$usuarioAsignado}";
-
-        return $this->cache->remember($cacheKey, function () use ($usuarioAsignado) {
+    return $this->cache->remember($cacheKey, function () use ($usuarioAsignado) {
+        // 1. Intentar con la función almacenada
+        try {
             $stmt = $this->db->prepareCall('CALL sp_buscar_usuario_por_username(?)');
             $stmt->execute([$usuarioAsignado]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             $stmt->closeCursor();
 
-            if (!$row) {
-                error_log("Usuario no encontrado con usuario_asignado: {$usuarioAsignado}");
+            if ($row) {
+                error_log("Usuario encontrado vía sp_buscar_usuario_por_username: {$usuarioAsignado}");
+                // Normalizar claves antes de verificar
+                $normalizedRow = $this->normalizeKeys($row);
+                if (!empty($normalizedRow['ID_Usuario'])) {
+                    return $this->hydrate($normalizedRow);
+                } else {
+                    error_log("ID_Usuario vacío en resultado de función, usando fallback");
+                }
+            }
+        } catch (Exception $e) {
+            error_log("Error al ejecutar sp_buscar_usuario_por_username: " . $e->getMessage());
+        }
+
+        // 2. FALLBACK: consulta directa a la tabla
+        error_log("Fallback: consultando tabla usuario para: {$usuarioAsignado}");
+        $conn = $this->db->getConnection();
+        // Usar alias para forzar el nombre de columna en mayúsculas
+        $sql = "SELECT ID_Usuario AS ID_Usuario, ci, nombre, apellido, email, tipo, usuario_asignado, contrasena, estado, fecha_registro
+                FROM usuario
+                WHERE usuario_asignado = :username";
+        $stmt2 = $conn->prepare($sql);
+        $stmt2->execute([':username' => $usuarioAsignado]);
+        $directRow = $stmt2->fetch(PDO::FETCH_ASSOC);
+        $stmt2->closeCursor();
+
+        if ($directRow) {
+            // Normalizar claves (por si acaso)
+            $directRow = $this->normalizeKeys($directRow);
+            
+            // Verificar que ID_Usuario no sea null o vacío
+            $idUsuario = $directRow['ID_Usuario'] ?? null;
+            if (empty($idUsuario)) {
+                error_log("ID_Usuario vacío en fallback para {$usuarioAsignado}");
                 return null;
             }
-            return $this->hydrate($row);
-        }, $this->ttl);
-    }
 
+            // Si el tipo es Técnico, obtener especialidad
+            if ($directRow['tipo'] === 'Tecnico') {
+                $sqlTec = "SELECT Especialidad, Cantidad_Actividades FROM Tecnico WHERE ID_Tecnico = :id";
+                $stmt3 = $conn->prepare($sqlTec);
+                $stmt3->execute([':id' => $idUsuario]);
+                $tecnicoRow = $stmt3->fetch(PDO::FETCH_ASSOC);
+                $stmt3->closeCursor();
+                if ($tecnicoRow) {
+                    $directRow['Especialidad'] = $tecnicoRow['especialidad'] ?? $tecnicoRow['Especialidad'];
+                    $directRow['Cantidad_Actividades'] = $tecnicoRow['cantidad_actividades'] ?? $tecnicoRow['Cantidad_Actividades'] ?? 0;
+                }
+            }
+            error_log("Usuario encontrado en fallback: {$usuarioAsignado} con ID: {$idUsuario}");
+            return $this->hydrate($directRow);
+        }
+
+        error_log("Usuario no encontrado: {$usuarioAsignado}");
+        return null;
+    }, $this->ttl);
+}
     public function findAll(array $filtros = []): array
     {
         $cacheKey = 'usuarios:all:' . md5(serialize($filtros));
@@ -429,4 +479,48 @@ class PDOUsuarioRepository implements UsuarioRepository
                     $row['usuario_asignado'], $row['contrasena'], $tipo, $estado);
         }
     }
+    /**
+ * Normaliza las claves del array para que sean compatibles
+ * con el formato esperado (mayúsculas para IDs)
+ */
+private function normalizeKeys(array $row): array
+{
+    $normalized = [];
+    
+    // Mapeo de claves en minúscula a mayúscula
+    $map = [
+        'id_usuario' => 'ID_Usuario',
+        'id_tecnico' => 'ID_Tecnico',
+        'id_logistica' => 'ID_Logistica',
+        'id_maquina' => 'ID_Maquina',
+        'id_comercio' => 'ID_Comercio',
+        'id_montaje' => 'ID_Montaje',
+        'id_componente' => 'ID_Componente',
+        'id_reporte' => 'ID_Reporte',
+        'id_comentario' => 'ID_Comentario',
+        'id_recaudacion' => 'ID_Recaudacion',
+        'id_informe' => 'ID_Informe',
+        'id_historial' => 'ID_Historial',
+        'id_notificacion' => 'ID_Notificacion',
+        'id_registro' => 'ID_Registro',
+        'id_inicio_sesion' => 'ID_Inicio_Sesion',
+        'id_distribucion' => 'ID_Distribucion',
+        'id_informe_detalle' => 'ID_Informe_Detalle',
+        'id_historial_actividades' => 'ID_Historial_Actividades',
+        'id_notificaciones' => 'ID_Notificaciones',
+        'especialidad' => 'Especialidad',
+        'cantidad_actividades' => 'Cantidad_Actividades',
+        'nombre_maquina' => 'Nombre_Maquina',
+        'fecha_registro' => 'Fecha_Registro',
+        'usuario_asignado' => 'usuario_asignado',
+        'contrasena' => 'contrasena',
+    ];
+    
+    foreach ($row as $key => $value) {
+        $newKey = $map[strtolower($key)] ?? $key;
+        $normalized[$newKey] = $value;
+    }
+    
+    return $normalized;
+}
 }

@@ -6,77 +6,164 @@
  * 
  * @package maquinas_recreativas\Config
  */
+namespace maquinas_recreativas\Config;
 
 class EnvManager
 {
     private static array $variables = [];
     private static bool $loaded = false;
     private static string $envFileLoaded = '';
+    private static ?string $detectedEnvironment = null;
 
-    public static function load(string $envPath = null): void
+    /**
+     * Determina si la ejecución actual ocurre en un entorno local (localhost / loopback)
+     * y fuera de plataformas de nube como Render.
+     */
+    public static function isLocalEnvironment(): bool
+    {
+        // En plataformas cloud/hosting conocidas nunca se considera local
+        if (getenv('RENDER') !== false || getenv('RENDER_EXTERNAL_URL') !== false) {
+            return false;
+        }
+        if (getenv('RAILWAY_ENVIRONMENT') !== false || getenv('FLY_APP_NAME') !== false) {
+            return false;
+        }
+
+        // En CLI puro (sin servidor HTTP) se considera local si no está en la nube
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            return true;
+        }
+
+        $localIps = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+        $remoteAddr = $_SERVER['REMOTE_ADDR'] ?? '';
+        $isLoopbackIp = $remoteAddr === '' || in_array($remoteAddr, $localIps, true);
+
+        $rawHost = strtolower($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+        // Quitar puerto (compatible con IPv6 [::1]:8000)
+        if (str_starts_with($rawHost, '[')) {
+            $host = preg_replace('/\]:\d+$/', ']', $rawHost);
+        } else {
+            $host = preg_replace('/:\d+$/', '', $rawHost);
+        }
+
+        $isLocalHost = $host === ''
+            || $host === 'localhost'
+            || $host === '127.0.0.1'
+            || $host === '[::1]';
+
+        return $isLoopbackIp && $isLocalHost;
+    }
+
+    /**
+     * Detecta automáticamente el entorno actual (testing, development o production).
+     *
+     * Prioridad:
+     * 1. Variable APP_ENV explícita del sistema/proceso (si no está vacía).
+     * 2. Constante TEST_ENVIRONMENT === true o ejecución directa vía PHPUnit/CLI de tests.
+     * 3. Solo en localhost (nunca en producción/nube):
+     *    - Cabecera X-App-Env: testing, User-Agent con PHPUnit o ?test=... => testing.
+     *    - Resto de peticiones locales => development.
+     * 4. Cualquier otro caso (servidor público/cloud) => production.
+     */
+    public static function detectEnvironment(): string
+    {
+        if (self::$detectedEnvironment !== null) {
+            return self::$detectedEnvironment;
+        }
+
+        // 1. Variable de entorno explícita del proceso/servidor
+        $explicitEnv = getenv('APP_ENV');
+        if ($explicitEnv === false || trim((string) $explicitEnv) === '') {
+            $explicitEnv = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? '';
+        }
+        $explicitEnv = strtolower(trim((string) $explicitEnv));
+
+        if ($explicitEnv !== '') {
+            self::$detectedEnvironment = $explicitEnv;
+            return self::$detectedEnvironment;
+        }
+
+        // 2. Constante de entorno de pruebas o ejecución directa con PHPUnit
+        if (defined('TEST_ENVIRONMENT') && TEST_ENVIRONMENT === true) {
+            self::$detectedEnvironment = 'testing';
+            return self::$detectedEnvironment;
+        }
+
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            $argv0 = strtolower(str_replace('\\', '/', $_SERVER['argv'][0] ?? ''));
+            if (
+                defined('PHPUNIT_COMPOSER_INSTALL')
+                || str_contains($argv0, 'phpunit')
+                || str_contains($argv0, '/tests/')
+            ) {
+                self::$detectedEnvironment = 'testing';
+                return self::$detectedEnvironment;
+            }
+        }
+
+        // 3. Detección automática en servidor local (nunca se confía en headers en producción)
+        if (self::isLocalEnvironment()) {
+            $headerEnv = strtolower(trim((string) ($_SERVER['HTTP_X_APP_ENV'] ?? '')));
+            $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            $isTestRequest = (
+                $headerEnv === 'testing'
+                || stripos($userAgent, 'PHPUnit') !== false
+                || isset($_GET['test'])
+            );
+
+            self::$detectedEnvironment = $isTestRequest ? 'testing' : 'development';
+            return self::$detectedEnvironment;
+        }
+
+        // 4. Por defecto en servidores remotos/cloud: production
+        self::$detectedEnvironment = 'production';
+        return self::$detectedEnvironment;
+    }
+
+    public static function load(?string $envPath = null): void
     {
         if (self::$loaded) {
             return;
         }
 
         // ============================================================
-        // IMPORTANTE: Primero leer APP_ENV desde variables ya definidas
+        // Detectar automáticamente qué archivo cargar
         // ============================================================
-        $appEnv = getenv('APP_ENV') ?: $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? null;
-        
-        // Si APP_ENV es 'testing', forzarlo en todas partes ANTES de cargar cualquier archivo
-        if ($appEnv === 'testing') {
-            putenv('APP_ENV=testing');
-            $_ENV['APP_ENV'] = 'testing';
-            $_SERVER['APP_ENV'] = 'testing';
-            
-            // También forzar variables de base de datos de pruebas
-            $dbNameTest = getenv('DB_NAME_TEST') ?: $_ENV['DB_NAME_TEST'] ?? $_SERVER['DB_NAME_TEST'] ?? null;
-            if ($dbNameTest) {
-                putenv('DB_NAME=' . $dbNameTest);
-                putenv('DB_NAME_TEST=' . $dbNameTest);
-                $_ENV['DB_NAME'] = $dbNameTest;
-                $_ENV['DB_NAME_TEST'] = $dbNameTest;
-                $_SERVER['DB_NAME'] = $dbNameTest;
-                $_SERVER['DB_NAME_TEST'] = $dbNameTest;
-            }
-            
-            error_log("EnvManager: APP_ENV forzado a 'testing' desde variables de entorno");
+        $currentAppEnv = self::detectEnvironment();
+        error_log("EnvManager: APP_ENV detectado = '{$currentAppEnv}'");
+
+        if ($currentAppEnv === 'testing' && !defined('TEST_ENVIRONMENT')) {
+            define('TEST_ENVIRONMENT', true);
         }
 
-        // Ahora determinar qué archivo cargar
+        // Si no se especificó una ruta, buscar según el entorno
         if ($envPath === null) {
             $basePath = dirname(__DIR__);
-            
-            // Verificar nuevamente APP_ENV (puede haber cambiado)
-                      $currentAppEnv = getenv('APP_ENV') ?: $_ENV['APP_ENV'] ?? 'testing';
-         //   $currentAppEnv = getenv('APP_ENV') ?: $_ENV['APP_ENV'] ?? 'development';
-            
-            error_log("EnvManager: APP_ENV actual = '{$currentAppEnv}'");
-            
-            // Si es testing, buscar .env.testing
-            if ($currentAppEnv === 'testing') {
-                $testingEnv = $basePath . '/.env.testing';
-                if (file_exists($testingEnv)) {
-                    $envPath = $testingEnv;
+            $candidates = match ($currentAppEnv) {
+                'testing' => ['/.env.testing', '/.env'],
+                'development', 'local' => ['/.env.development', '/.env.dev', '/.env'],
+                'production' => ['/.env.production', '/.env'],
+                default => ['/.env.' . $currentAppEnv, '/.env'],
+            };
+
+            foreach ($candidates as $candidate) {
+                $fullPath = $basePath . $candidate;
+                if (file_exists($fullPath)) {
+                    $envPath = $fullPath;
                     self::$envFileLoaded = $envPath;
-                    error_log("EnvManager: Cargando .env.testing desde: {$envPath}");
-                } else {
-                    error_log("EnvManager: .env.testing no encontrado en {$testingEnv}, buscando .env");
+                    error_log("EnvManager: Cargando " . basename($envPath) . " desde: {$envPath}");
+                    break;
                 }
             }
-            
-            // Si no se encontró .env.testing o no es testing, usar .env
+
             if ($envPath === null) {
-                $envPath = $basePath . '/.env';
-                if (file_exists($envPath)) {
-                    self::$envFileLoaded = $envPath;
-                    error_log("EnvManager: Cargando .env desde: {$envPath}");
-                } else {
-                    error_log("EnvManager: .env no encontrado en {$envPath}, usando variables del entorno del sistema");
-                    self::$loaded = true;
-                    return;
-                }
+                error_log("EnvManager: Ningún archivo .env encontrado para '{$currentAppEnv}', usando variables del entorno del sistema");
+                // Asegurar APP_ENV en entorno del proceso
+                putenv("APP_ENV={$currentAppEnv}");
+                $_ENV['APP_ENV'] = $currentAppEnv;
+                $_SERVER['APP_ENV'] = $currentAppEnv;
+                self::$loaded = true;
+                return;
             }
         }
 
@@ -91,6 +178,7 @@ class EnvManager
         foreach ($lines as $line) {
             $line = trim($line);
 
+            // Saltar líneas vacías y comentarios
             if ($line === '' || strpos($line, '#') === 0) {
                 continue;
             }
@@ -107,35 +195,52 @@ class EnvManager
 
             self::$variables[$key] = $value;
 
-            // Sincronizar con entorno real (sin sobrescribir si ya existe)
-            if (getenv($key) === false) {
+            // Establecer variable de entorno SOLO si no existe previamente
+            // o si es APP_ENV (permitir que el archivo .env lo defina)
+            if ($key === 'APP_ENV' || getenv($key) === false) {
                 putenv("$key=$value");
             }
-            if (!isset($_ENV[$key])) {
+            if ($key === 'APP_ENV' || !isset($_ENV[$key])) {
                 $_ENV[$key] = $value;
             }
-            if (!isset($_SERVER[$key])) {
+            if ($key === 'APP_ENV' || !isset($_SERVER[$key])) {
                 $_SERVER[$key] = $value;
             }
         }
 
-        // Asegurar que APP_ENV no sea sobrescrito por el archivo
-        if ($appEnv === 'testing') {
-            putenv('APP_ENV=testing');
-            $_ENV['APP_ENV'] = 'testing';
-            $_SERVER['APP_ENV'] = 'testing';
+        // Garantizar que APP_ENV quede sincronizado con el entorno detectado
+        if (!isset(self::$variables['APP_ENV'])) {
+            self::$variables['APP_ENV'] = $currentAppEnv;
         }
+        putenv("APP_ENV=" . self::$variables['APP_ENV']);
+        $_ENV['APP_ENV'] = self::$variables['APP_ENV'];
+        $_SERVER['APP_ENV'] = self::$variables['APP_ENV'];
 
         self::$loaded = true;
         error_log("EnvManager: Cargadas " . count(self::$variables) . " variables de entorno desde " . basename($envPath));
+        
+        // Log de variables importantes para debug
+        $importantKeys = ['APP_ENV', 'DB_DRIVER', 'DB_HOST', 'DB_NAME'];
+        foreach ($importantKeys as $key) {
+            if (isset(self::$variables[$key])) {
+                error_log("EnvManager: {$key} = " . self::$variables[$key]);
+            } else {
+                error_log("EnvManager: {$key} NO DEFINIDO en el archivo");
+            }
+        }
     }
+    
     public static function get(string $key, $default = null)
     {
         if (!self::$loaded) {
             self::load();
         }
 
-        // Prioridad: $_SERVER > getenv() > variables cargadas > $_ENV > default
+        // Prioridad: variables cargadas > $_SERVER > getenv() > $_ENV > default
+        if (array_key_exists($key, self::$variables)) {
+            return self::$variables[$key];
+        }
+
         $value = $_SERVER[$key] ?? null;
         if ($value !== null) {
             return $value;
@@ -146,17 +251,13 @@ class EnvManager
             return $value;
         }
 
-        if (array_key_exists($key, self::$variables)) {
-            return self::$variables[$key];
-        }
-
         if (array_key_exists($key, $_ENV)) {
             return $_ENV[$key];
         }
 
         return $default;
     }
-
+    
     public static function all(): array
     {
         if (!self::$loaded) {
@@ -216,24 +317,3 @@ class EnvManager
         return self::$envFileLoaded;
     }
 }
-
-// Definir constantes útiles para acceso rápido
-if (!defined('APP_ENV')) {
-    // Obtener APP_ENV de variables de entorno
-    $appEnv = getenv('APP_ENV') ?: $_ENV['APP_ENV'] ?? 'local';
-    define('APP_ENV', $appEnv);
-}
-
-if (!defined('APP_DEBUG')) {
-    define('APP_DEBUG', EnvManager::get('APP_DEBUG', EnvManager::isDevelopment()));
-}
-
-if (!defined('APP_URL')) {
-    define('APP_URL', EnvManager::get('APP_URL', 'http://localhost:8000'));
-}
-
-// Definir constantes de base de datos
-define('DB_HOST', EnvManager::get('DB_HOST', 'localhost'));
-define('DB_USER', EnvManager::get('DB_USER', 'root'));
-define('DB_PASS', EnvManager::get('DB_PASS', ''));
-define('DB_NAME', EnvManager::getDatabaseName());

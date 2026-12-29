@@ -15,6 +15,7 @@
 -- CREAR EXTENSIONES NECESARIAS
 -- =============================================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+SET search_path TO public, extensions;
 
 -- =============================================
 -- TABLA: USUARIO

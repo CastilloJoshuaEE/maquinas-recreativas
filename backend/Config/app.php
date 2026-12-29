@@ -10,6 +10,11 @@
  */
 
 // =============================================
+// USAR EL NAMESPACE COMPLETO DE ENVMANAGER
+// =============================================
+use maquinas_recreativas\Config\EnvManager;
+
+// =============================================
 // CONFIGURACIÓN DE ZONA HORARIA
 // =============================================
 
@@ -19,7 +24,7 @@ date_default_timezone_set(EnvManager::get('APP_TIMEZONE', 'America/Guayaquil'));
 // CONFIGURACIÓN DE ERRORES
 // =============================================
 
-if (APP_DEBUG) {
+if (defined('APP_DEBUG') && APP_DEBUG) {
     ini_set('display_errors', '1');
     ini_set('display_startup_errors', '1');
     error_reporting(E_ALL);
@@ -47,8 +52,12 @@ ini_set('post_max_size', EnvManager::get('POST_MAX_SIZE', '10M'));
 // CONFIGURACIÓN DE LOGS
 // =============================================
 
-define('LOG_PATH', EnvManager::get('LOG_PATH', RUTA_STORAGE . 'logs/'));
-define('LOG_LEVEL', EnvManager::get('LOG_LEVEL', APP_DEBUG ? 'debug' : 'error'));
+if (defined('RUTA_STORAGE')) {
+    define('LOG_PATH', EnvManager::get('LOG_PATH', RUTA_STORAGE . 'logs/'));
+} else {
+    define('LOG_PATH', EnvManager::get('LOG_PATH', __DIR__ . '/../storage/logs/'));
+}
+define('LOG_LEVEL', EnvManager::get('LOG_LEVEL', (defined('APP_DEBUG') && APP_DEBUG) ? 'debug' : 'error'));
 
 // Crear directorio de logs si no existe
 if (!is_dir(LOG_PATH)) {
@@ -59,8 +68,12 @@ if (!is_dir(LOG_PATH)) {
 // CONFIGURACIÓN DE CACHE
 // =============================================
 
-define('CACHE_PATH', EnvManager::get('CACHE_PATH', RUTA_STORAGE . 'cache/'));
-define('CACHE_ENABLED', EnvManager::get('CACHE_ENABLED', !APP_DEBUG));
+if (defined('RUTA_STORAGE')) {
+    define('CACHE_PATH', EnvManager::get('CACHE_PATH', RUTA_STORAGE . 'cache/'));
+} else {
+    define('CACHE_PATH', EnvManager::get('CACHE_PATH', __DIR__ . '/../storage/cache/'));
+}
+define('CACHE_ENABLED', EnvManager::get('CACHE_ENABLED', (defined('APP_DEBUG') && !APP_DEBUG)));
 
 if (!is_dir(CACHE_PATH) && CACHE_ENABLED) {
     mkdir(CACHE_PATH, 0777, true);
@@ -83,15 +96,24 @@ define('MAIL_FROM_NAME', EnvManager::get('MAIL_FROM_NAME', 'Recrea Sys S.A.'));
 // =============================================
 
 define('API_VERSION', EnvManager::get('API_VERSION', 'v1'));
-define('API_BASE_PATH', EnvManager::get('API_BASE_PATH', '/api/public'));
+if (!defined('API_BASE_PATH')) {
+    define('API_BASE_PATH', EnvManager::get('API_BASE_PATH', '/api/public'));
+}
 
 // =============================================
-// CONFIGURACIÓN DE CORS (sobrescribe si es necesario)
+// CONFIGURACIÓN DE CORS
 // =============================================
 
-require_once __DIR__ . '/../bootstrap/cors.php';
+if (file_exists(__DIR__ . '/../bootstrap/cors.php')) {
+    require_once __DIR__ . '/../bootstrap/cors.php';
+}
 
-define('CORS_ALLOWED_ORIGINS', $allowedOriginsArray);
+if (defined('CORS_ALLOWED_ORIGINS')) {
+    // Usar la definición existente
+} else {
+    define('CORS_ALLOWED_ORIGINS', []);
+}
+
 define('CORS_ALLOWED_METHODS', EnvManager::get('CORS_ALLOWED_METHODS', 'GET, POST, PUT, PATCH, DELETE, OPTIONS'));
 define('CORS_ALLOWED_HEADERS', EnvManager::get('CORS_ALLOWED_HEADERS', 'Content-Type, Authorization, X-Requested-With'));
 define('CORS_MAX_AGE', EnvManager::get('CORS_MAX_AGE', 86400));
@@ -100,30 +122,11 @@ define('CORS_MAX_AGE', EnvManager::get('CORS_MAX_AGE', 86400));
 // CONFIGURACIÓN DE RATE LIMITING
 // =============================================
 
-define('RATE_LIMIT_ENABLED', EnvManager::get('RATE_LIMIT_ENABLED', !APP_DEBUG));
-define('RATE_LIMIT_STORAGE', EnvManager::get('RATE_LIMIT_STORAGE', RUTA_RATE_LIMITS));
-
-// =============================================
-// CONFIGURACIÓN DE JWT (si se usa)
-// =============================================
-
-define('JWT_SECRET', EnvManager::get('JWT_SECRET', SECRET_KEY));
-define('JWT_TTL', EnvManager::get('JWT_TTL', 3600)); // 1 hora
-
-// =============================================
-// CONFIGURACIÓN DE ENCRYPTACIÓN (si se sobreescribe)
-// =============================================
-
-if (EnvManager::has('ENCRYPT_METHOD')) {
-    define('ENCRYPT_METHOD', EnvManager::get('ENCRYPT_METHOD'));
-}
-
-if (EnvManager::has('SECRET_KEY')) {
-    define('SECRET_KEY', EnvManager::get('SECRET_KEY'));
-}
-
-if (EnvManager::has('SECRET_IV')) {
-    define('SECRET_IV', EnvManager::get('SECRET_IV'));
+define('RATE_LIMIT_ENABLED', EnvManager::get('RATE_LIMIT_ENABLED', (defined('APP_DEBUG') && !APP_DEBUG)));
+if (defined('RUTA_RATE_LIMITS')) {
+    define('RATE_LIMIT_STORAGE', EnvManager::get('RATE_LIMIT_STORAGE', RUTA_RATE_LIMITS));
+} else {
+    define('RATE_LIMIT_STORAGE', EnvManager::get('RATE_LIMIT_STORAGE', __DIR__ . '/../storage/rate_limits.json'));
 }
 
 // =============================================
@@ -133,15 +136,9 @@ if (EnvManager::has('SECRET_IV')) {
 if (!function_exists('log_message')) {
     /**
      * Escribe un mensaje en el log del sistema
-     * 
-     * @param string $level Nivel de log (debug, info, warning, error)
-     * @param string $message Mensaje a registrar
-     * @param array $context Datos adicionales
-     * @return void
      */
     function log_message(string $level, string $message, array $context = []): void
     {
-        $levels = ['debug', 'info', 'warning', 'error'];
         $logLevels = [
             'debug' => 0,
             'info' => 1,
@@ -149,7 +146,7 @@ if (!function_exists('log_message')) {
             'error' => 3,
         ];
         
-        $currentLevel = $logLevels[LOG_LEVEL] ?? 0;
+        $currentLevel = defined('LOG_LEVEL') ? ($logLevels[LOG_LEVEL] ?? 0) : 0;
         $messageLevel = $logLevels[$level] ?? 0;
         
         if ($messageLevel < $currentLevel) {
@@ -161,26 +158,19 @@ if (!function_exists('log_message')) {
         
         $logEntry = "[{$date}] [{$level}] {$message}{$contextStr}\n";
         
-        $logFile = LOG_PATH . date('Y-m-d') . '.log';
-        file_put_contents($logFile, $logEntry, FILE_APPEND);
+        $logFile = (defined('LOG_PATH') ? LOG_PATH : __DIR__ . '/../storage/logs/') . date('Y-m-d') . '.log';
+        @file_put_contents($logFile, $logEntry, FILE_APPEND);
     }
 }
 
 // =============================================
-// FUNCIÓN DE DEBUG (solo en desarrollo)
+// FUNCIÓN DE DEBUG
 // =============================================
 
 if (!function_exists('dd')) {
-    /**
-     * Dump and die - Muestra variables y detiene la ejecución
-     * Solo disponible en modo debug
-     * 
-     * @param mixed ...$vars Variables a mostrar
-     * @return void
-     */
     function dd(...$vars): void
     {
-        if (!APP_DEBUG) {
+        if (!defined('APP_DEBUG') || !APP_DEBUG) {
             return;
         }
         
@@ -196,16 +186,9 @@ if (!function_exists('dd')) {
 }
 
 if (!function_exists('dump')) {
-    /**
-     * Dump - Muestra variables sin detener la ejecución
-     * Solo disponible en modo debug
-     * 
-     * @param mixed ...$vars Variables a mostrar
-     * @return void
-     */
     function dump(...$vars): void
     {
-        if (!APP_DEBUG) {
+        if (!defined('APP_DEBUG') || !APP_DEBUG) {
             return;
         }
         
@@ -221,27 +204,27 @@ if (!function_exists('dump')) {
 // VALIDACIÓN DE CONFIGURACIÓN
 // =============================================
 
-// Verificar que las constantes esenciales están definidas
-$requiredConstants = [
-    'APP_ENV',
-    'APP_DEBUG',
-    'DB_HOST',
-    'DB_USER',
-    'DB_NAME',
-];
+$requiredConstants = ['APP_ENV', 'APP_DEBUG', 'DB_HOST', 'DB_USER', 'DB_NAME'];
 
 foreach ($requiredConstants as $constant) {
     if (!defined($constant)) {
-        log_message('error', "Constante requerida no definida: {$constant}");
-        if (APP_DEBUG) {
-            throw new RuntimeException("Constante requerida no definida: {$constant}");
+        $msg = "Constante requerida no definida: {$constant}";
+        if (function_exists('log_message')) {
+            log_message('error', $msg);
+        } else {
+            error_log($msg);
+        }
+        if (defined('APP_DEBUG') && APP_DEBUG) {
+            throw new RuntimeException($msg);
         }
     }
 }
 
-// Log de inicio de aplicación
-log_message('info', 'Aplicación inicializada', [
-    'environment' => APP_ENV,
-    'debug' => APP_DEBUG,
-    'php_version' => PHP_VERSION
-]);
+// Log de inicio
+if (function_exists('log_message')) {
+    log_message('info', 'Aplicación inicializada', [
+        'environment' => defined('APP_ENV') ? APP_ENV : 'unknown',
+        'debug' => defined('APP_DEBUG') ? APP_DEBUG : false,
+        'php_version' => PHP_VERSION
+    ]);
+}

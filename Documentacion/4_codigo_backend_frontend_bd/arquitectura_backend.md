@@ -1,6 +1,18 @@
-
 Basado en TU sistema de máquinas recreativas:
 Arquitectura Hexagonal (Ports and Adapters) + DDD + CQRS
+
+
+### Paso 2: Descomentar las extensiones PostgreSQL
+
+Busca estas líneas y **elimina el punto y coma (;)** al inicio:
+
+**ini**
+
+```
+;extension=pgsql
+;extension=pdo_pgsql
+```
+
 
 "Arquitectura Hexagonal orientada a Domain-Driven Design (DDD) con implementación de CQRS"
 

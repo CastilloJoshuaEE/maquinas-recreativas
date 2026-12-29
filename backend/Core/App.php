@@ -44,12 +44,14 @@ class App
     private function loadConfig(): void
     {
         $this->config = [
-            'env' => APP_ENV ?? 'production',
-            'debug' => (APP_ENV ?? 'production') === 'development',
-            'timezone' => date_default_timezone_get()
+            'env' => defined('APP_ENV') ? APP_ENV : 'production',
+            'debug' => defined('APP_DEBUG') ? APP_DEBUG : false,
+            'timezone' => date_default_timezone_get(),
+            'db_driver' => defined('DB_DRIVER') ? DB_DRIVER : 'pgsql'
         ];
+        
+        error_log("App Config cargada: " . json_encode($this->config));
     }
-
     /**
      * Maneja CORS al inicio del ciclo de vida de la peticion.
      * Usa CORS_ALLOWED_ORIGINS definida en backend/bootstrap/cors.php.
@@ -70,7 +72,7 @@ class App
             header("Access-Control-Allow-Origin: " . ($origin ?: '*'));
             header("Access-Control-Allow-Credentials: true");
             header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS");
-            header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin");
+            header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, X-App-Env");
             header("Access-Control-Max-Age: 86400");
             header("Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers");
         }
@@ -111,6 +113,14 @@ class App
             []
         );
         error_log("Ruta registrada: GET " . $this->apiBasePath . "/test-db");
+
+        $this->router->add(
+            'GET',
+            $this->apiBasePath . '/reset-rate-limits',
+            [\maquinas_recreativas\Interfaces\Http\Controllers\HealthController::class, 'resetRateLimits'],
+            []
+        );
+        error_log("Ruta registrada: GET " . $this->apiBasePath . "/reset-rate-limits");
 
         $this->router->add(
             'GET',

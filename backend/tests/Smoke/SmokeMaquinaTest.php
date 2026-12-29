@@ -48,7 +48,6 @@ protected function setUp(): void
         
         if ($this->isSuccessResponse($registerResp)) {
             $this->comprobadorId = $registerResp['id'];
-            $comprobadorUsername = $registerResp['usuario_asignado'];
             
             // Cerrar sesión de admin
             $this->makeRequest('POST', '/usuario/logout', []);

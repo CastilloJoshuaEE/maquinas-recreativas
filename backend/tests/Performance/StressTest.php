@@ -184,7 +184,7 @@ class StressTest extends HttpStressTestCase {
             curl_setopt($ch, CURLOPT_HEADER, true);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $sessionFile);
             curl_setopt($ch, CURLOPT_COOKIEJAR, $sessionFile);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'User-Agent: PHPUnit-Test', 'X-App-Env: testing']);
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
                 'usuario_asignado' => $credentials['usuario'],
                 'contrasena' => $credentials['password']
@@ -192,7 +192,7 @@ class StressTest extends HttpStressTestCase {
             
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            unset($ch);
             
             if ($httpCode === 200) {
                 $this->userSessions[$type] = $sessionFile;
@@ -522,12 +522,12 @@ class StressTest extends HttpStressTestCase {
         $ch = curl_init('http://localhost:8000/api/public' . $endpoint);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'User-Agent: PHPUnit-Test', 'X-App-Env: testing']);
         curl_setopt($ch, CURLOPT_HEADER, true);
         
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        unset($ch);
         
         $this->lastHttpCode = $httpCode;
         return $httpCode < 400;
@@ -546,13 +546,13 @@ class StressTest extends HttpStressTestCase {
         $ch = curl_init('http://localhost:8000/api/public' . $endpoint);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'User-Agent: PHPUnit-Test', 'X-App-Env: testing']);
         curl_setopt($ch, CURLOPT_COOKIEFILE, $sessionFile);
         curl_setopt($ch, CURLOPT_HEADER, true);
         
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        unset($ch);
         
         $this->lastHttpCode = $httpCode;
         return $httpCode < 400;
@@ -570,12 +570,14 @@ class StressTest extends HttpStressTestCase {
         foreach ($this->phaseResults as $result) {
             $estado = $result['error_rate'] < 5 ? "✓ OK" : ($result['error_rate'] < 10 ? "⚠ Lento" : "✗ Falla");
             echo str_pad($result['users'], 12) . str_pad($result['requests'], 12) . str_pad($result['errors'], 12) . str_pad($result['error_rate'] . "%", 12) . str_pad($result['rps'], 10) . str_pad($result['p95'], 10) . $estado . "\n";
-            if ($result['error_rate'] >= 10 && !$breakpoint) $breakpoint = $result['users'];
+            if ($breakpoint === null && $result['error_rate'] >= 10) {
+                $breakpoint = $result['users'];
+            }
         }
         
         echo "\n\nANÁLISIS DEL PUNTO DE QUIEBRE\n";
         echo "--------------------------------\n";
-        if ($breakpoint) {
+        if ($breakpoint !== null) {
             echo " El sistema COMIENZA A FALLAR a partir de {$breakpoint} usuarios concurrentes\n";
         } else {
             echo " El sistema soportó TODAS las cargas de prueba\n";

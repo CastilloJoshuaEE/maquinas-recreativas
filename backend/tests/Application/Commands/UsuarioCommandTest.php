@@ -147,7 +147,7 @@ class UsuarioCommandTest extends TestCase
         $loginCommand = new LoginCommand('usuariofalso_' . time(), 'password123');
         
         $this->expectException(DomainException::class);
-        $this->expectExceptionMessage('Credenciales inválidas');
+        $this->expectExceptionMessage('Usuario o contraseña incorrectos');
         
         $loginHandler->handle($loginCommand);
     }
@@ -177,7 +177,7 @@ class UsuarioCommandTest extends TestCase
         $loginCommand = new LoginCommand($usuarioAsignado, 'contraseñaincorrecta');
         
         $this->expectException(DomainException::class);
-        $this->expectExceptionMessage('Credenciales inválidas');
+        $this->expectExceptionMessage('Usuario o contraseña incorrectos');
         
         $loginHandler->handle($loginCommand);
     }

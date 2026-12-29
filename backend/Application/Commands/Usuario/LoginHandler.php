@@ -69,9 +69,14 @@ class LoginHandler implements CommandHandler
             );
         }
         
-        //  Registrar actividad (sin cambios)
+        // Registrar actividad solo si el ID es válido
         if (method_exists($this->usuarioRepository, 'registrarActividad')) {
-            $this->usuarioRepository->registrarActividad($usuario->getId(), 'Inicio de sesión');
+            $id = $usuario->getId();
+            if ($id && !empty($id->value())) {
+                $this->usuarioRepository->registrarActividad($usuario->getId(), 'Inicio de sesión');
+            } else {
+                error_log("No se registra actividad porque el ID del usuario es inválido");
+            }
         }
         
         //  Asegurar que el tipo se devuelve como string (sin cambios)

@@ -12,7 +12,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 // Cargar el EnvManager
 require_once __DIR__ . '/../Config/env.php';
-
+use maquinas_recreativas\Config\EnvManager;
 // Cargar variables de entorno
 EnvManager::load();
 

@@ -17,20 +17,28 @@ class DatabaseFactory
     public static function getConnection(): PDO
     {
         if (self::$instance === null) {
-            self::$driver = $_ENV['DB_DRIVER'] ?? 'mysql';
+            self::$driver = $_ENV['DB_DRIVER'] ?? getenv('DB_DRIVER') ?: 'mysql';
             self::$instance = self::createConnection();
         }
         return self::$instance;
     }
 
+    public static function setConnection(PDO $pdo, ?string $driver = null): void
+    {
+        self::$instance = $pdo;
+        if ($driver !== null) {
+            self::$driver = $driver;
+        }
+    }
+
     private static function createConnection(): PDO
     {
         $driver = self::$driver;
-        $host = $_ENV['DB_HOST'] ?? 'localhost';
-        $port = $_ENV['DB_PORT'] ?? ($driver === 'pgsql' ? '6543' : '3306');
-        $dbname = $_ENV['DB_NAME'] ?? '';
-        $user = $_ENV['DB_USER'] ?? '';
-        $pass = $_ENV['DB_PASS'] ?? '';
+        $host = $_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: 'localhost';
+        $port = $_ENV['DB_PORT'] ?? getenv('DB_PORT') ?: ($driver === 'pgsql' ? '6543' : '3306');
+        $dbname = $_ENV['DB_NAME'] ?? getenv('DB_NAME') ?: '';
+        $user = $_ENV['DB_USER'] ?? getenv('DB_USER') ?: '';
+        $pass = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '';
 
         $dsn = match($driver) {
             'pgsql' => "pgsql:host={$host};port={$port};dbname={$dbname}",

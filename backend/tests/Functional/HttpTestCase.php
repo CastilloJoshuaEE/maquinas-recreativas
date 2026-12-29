@@ -88,7 +88,8 @@ abstract class HttpTestCase {
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
                 'Accept: application/json',
-                'User-Agent: PHPUnit-Test'
+                'User-Agent: PHPUnit-Test',
+                'X-App-Env: testing'
             ]
         ];
         if (!empty($headers)) $options[CURLOPT_HTTPHEADER] = array_merge($options[CURLOPT_HTTPHEADER], $headers);

@@ -22,22 +22,15 @@ class HistorialHelper
 
 
     // Constructor ahora recibe PDO directamente
-public function __construct(?PDO $conn = null)
-{
-    if ($conn === null) {
-        $this->db = new Database();
-        $this->conn = $this->db->getConnection();
-    } else {
-        $this->conn = $conn;
-        // Para getTipoUsuario, también necesitamos Database
-        $this->db = new Database();
-        // Sobrescribir la conexión del Database con la recibida
-        $reflection = new \ReflectionClass($this->db);
-        $property = $reflection->getProperty('connection');
-        $property->setAccessible(true);
-        $property->setValue($this->db, $conn);
+    public function __construct(?PDO $conn = null)
+    {
+        if ($conn === null) {
+            $this->db = new Database();
+            $this->conn = $this->db->getConnection();
+        } else {
+            $this->conn = $conn;
+        }
     }
-}
 
     public static function getInstance(): HistorialHelper
     {
@@ -181,10 +174,8 @@ private function getTipoUsuario(?string $idUsuario): string
     }
 
     try {
-        // Usar $this->db en lugar de crear nueva conexión
-        $conn = $this->db->getConnection();
         $sql = "SELECT tipo FROM usuario WHERE ID_Usuario = ?";
-        $stmt = $conn->prepare($sql);
+        $stmt = $this->conn->prepare($sql);
         
         if (!$stmt) {
             error_log("Error preparando consulta para getTipoUsuario");

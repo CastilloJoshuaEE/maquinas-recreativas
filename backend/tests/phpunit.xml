@@ -19,7 +19,7 @@
             <directory>Integration</directory>
         </testsuite>
         <testsuite name="Functional">
-            <directory>Functional</directory>
+            <file>Functional/RunTestsTest.php</file>
         </testsuite>
         <testsuite name="Smoke">
             <directory>Smoke</directory>

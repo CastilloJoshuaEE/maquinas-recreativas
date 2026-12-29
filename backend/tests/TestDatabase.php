@@ -10,6 +10,7 @@ namespace maquinas_recreativas\Tests;
 use PDO;
 use PDOException;
 use maquinas_recreativas\Infrastructure\Database\Database;
+use maquinas_recreativas\Infrastructure\Database\DatabaseFactory;
 use maquinas_recreativas\Infrastructure\Security\CifradoHelper;
 
 class TestDatabase extends Database
@@ -32,8 +33,9 @@ class TestDatabase extends Database
         // Reconectar a la base de datos de prueba
         $this->testConnection = $this->reconnectToTestDb();
         
-        // Sobrescribir la conexión padre con la de prueba
+        // Sobrescribir la conexión padre y la fábrica con la de prueba
         $this->overrideConnection($this->testConnection);
+        DatabaseFactory::setConnection($this->testConnection, $this->getDriver());
         
         // Crear tablas y datos iniciales
         $this->createTables();
@@ -94,10 +96,10 @@ private function setupDatabase(): void
 
     private function reconnectToTestDb(): PDO
     {
-        $host = getenv('DB_HOST') ?: 'localhost';
-        $port = getenv('DB_PORT') ?: ($this->isPostgreSQL() ? '5432' : '3306');
-        $user = getenv('DB_USER') ?: 'root';
-        $pass = getenv('DB_PASS') ?: '';
+        $host = $_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: 'localhost';
+        $port = $_ENV['DB_PORT'] ?? getenv('DB_PORT') ?: ($this->isPostgreSQL() ? '5432' : '3306');
+        $user = $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'root';
+        $pass = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '';
         $driver = $this->getDriver();
 
         $dsn = match($driver) {

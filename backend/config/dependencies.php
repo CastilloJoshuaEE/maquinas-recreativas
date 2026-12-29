@@ -15,10 +15,6 @@
 // CARGAR CONFIGURACIÓN BASE
 // =============================================
 require_once __DIR__ . '/constants.php';
-// =============================================
-// 2. CARGAR VARIABLES DE ENTORNO
-// =============================================
-require_once __DIR__ . '/../Bootstrap/env.php';
 
 // =============================================
 // 3. CARGAR CONFIGURACIÓN DE ENTORNO

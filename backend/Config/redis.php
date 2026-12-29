@@ -5,7 +5,7 @@
  * Configuración de Redis
  * En producción, las variables vienen del entorno (Render)
  */
-
+use maquinas_recreativas\Config\EnvManager;
 return [
     'host' => EnvManager::get('REDIS_HOST', 'localhost'),
     'port' => (int) EnvManager::get('REDIS_PORT', 6379),
