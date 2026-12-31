@@ -76,7 +76,7 @@ if (!$loadedTestingEnv) {
 // CARGAR CONSTANTES DE CONFIGURACIÓN
 // =============================================
 // Cargar constants.php si existe
-$constantsPath = __DIR__ . '/../Config/constants.php';
+$constantsPath = __DIR__ . '/../config/constants.php';
 if (file_exists($constantsPath)) {
     require_once $constantsPath;
 }

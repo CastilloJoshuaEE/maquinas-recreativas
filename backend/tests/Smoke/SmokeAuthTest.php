@@ -104,7 +104,7 @@ public function sePuedeCerrarSesion()
     // Verificar que tenemos sesión activa
     $perfilResponse = $this->makeRequest('GET', '/usuario/perfil');
     if (!$this->isSuccessResponse($perfilResponse)) {
-        $this->markTestSkipped('No se pudo verificar sesión activa');
+        $this->fail('Sin sesión activa: ' . json_encode($perfilResponse));
         return;
     }
 

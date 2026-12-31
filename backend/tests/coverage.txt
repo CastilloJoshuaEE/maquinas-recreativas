@@ -1,19 +1,27 @@
 
 
 [1;37;40mCode Coverage Report:        [0m
-[1;37;40m  2026-12-28 14:51:39        [0m
+[1;37;40m  2026-12-31 14:15:13        [0m
 [1;37;40m                             [0m
 [1;37;40m Summary:                    [0m
-[30;43m  Classes: 59.09% (13/22)    [0m
-[30;43m  Methods: 79.27% (130/164)  [0m
-[30;43m  Lines:   80.59% (1437/1783)[0m
+[30;43m  Classes: 63.64% (14/22)    [0m
+[30;43m  Methods: 89.63% (147/164)  [0m
+[30;42m  Lines:   95.29% (1718/1803)[0m
 
 SmokeAuthTest
-  [37;41mMethods:   0.00% ( 0/ 3)[0m   [37;41mLines:  14.93% ( 10/ 67)[0m
+  [30;43mMethods:  66.67% ( 2/ 3)[0m   [30;42mLines:  94.03% ( 63/ 67)[0m
+SmokeComercioTest
+  [37;41mMethods:   0.00% ( 0/ 2)[0m   [30;43mLines:  80.95% ( 17/ 21)[0m
 SmokeHealthTest
-  [37;41mMethods:  50.00% ( 2/ 4)[0m   [30;43mLines:  84.62% ( 22/ 26)[0m
+  [30;42mMethods: 100.00% ( 4/ 4)[0m   [30;42mLines: 100.00% ( 26/ 26)[0m
+SmokeMaquinaTest
+  [30;43mMethods:  71.43% ( 5/ 7)[0m   [30;43mLines:  83.33% ( 70/ 84)[0m
+SmokeReporteTest
+  [37;41mMethods:  40.00% ( 2/ 5)[0m   [30;43mLines:  85.19% ( 46/ 54)[0m
 SmokeTestCase
-  [37;41mMethods:  35.71% ( 5/14)[0m   [37;41mLines:  35.61% ( 47/132)[0m
+  [30;43mMethods:  57.14% ( 8/14)[0m   [30;43mLines:  78.67% (118/150)[0m
+SmokeUsuarioTest
+  [30;43mMethods:  75.00% ( 3/ 4)[0m   [30;42mLines:  95.24% ( 20/ 21)[0m
 maquinas_recreativas\Tests\Application\Commands\ComercioCommandTest
   [30;42mMethods: 100.00% ( 7/ 7)[0m   [30;42mLines: 100.00% ( 46/ 46)[0m
 maquinas_recreativas\Tests\Application\Commands\MaquinaCommandTest

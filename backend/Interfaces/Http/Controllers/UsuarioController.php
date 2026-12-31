@@ -116,8 +116,8 @@ public function register(Request $request): Response
             $data['apellido']    ?? '',
             $data['ci']          ?? '',
             $data['email']       ?? '',
-            $data['tipo']        ?? 'Usuario',
-            $data['especialidad'] ?? null,
+            'Usuario',   // el registro público nunca elige su propio rol
+            null,
             null   // contraseña generada automáticamente
         );
          
@@ -173,7 +173,7 @@ public function register(Request $request): Response
         try {
             $data = $request->json();
             
-            error_log("Login request data: " . json_encode($data));
+            error_log("Intento de login");
             
             if (!isset($data['usuario_asignado'])) {
                 error_log("Login error: usuario_asignado no proporcionado");
@@ -432,6 +432,15 @@ public function getProfile(Request $request, ?string $id = null): Response
                 ], 400);
             }
             
+            // Paso 1: sin código, se envía uno al correo del dueño de la cuenta
+            if (empty($data['codigo'])) {
+                return $this->enviarCodigoRecuperacion((string) $data['email']);
+            }
+            // Paso 2: con código válido se permite el cambio
+            if (!$this->codigoValido((string) $data['email'], (string) $data['codigo'])) {
+                return $this->codigoInvalido();
+            }
+
             if (!isset($data['nueva_contrasena']) || empty(trim($data['nueva_contrasena']))) {
                 return (new Response())->json([
                     'success' => false,
@@ -516,6 +525,13 @@ public function getProfile(Request $request, ?string $id = null): Response
                     'message' => 'El formato del correo electrónico no es válido. Ejemplo: usuario@correo.com',
                     'error_code' => 'INVALID_EMAIL'
                 ], 400);
+            }
+
+            if (empty($data['codigo'])) {
+                return $this->enviarCodigoRecuperacion((string) $data['email']);
+            }
+            if (!$this->codigoValido((string) $data['email'], (string) $data['codigo'])) {
+                return $this->codigoInvalido();
             }
 
             $command = new ActualizarUsuarioAsignadoCommand($data['email'], $data['nuevo_usuario']);
@@ -731,6 +747,45 @@ public function getAdministradores(Request $request): Response
    /**
      * Obtiene el código HTTP según el error
      */
+    private function estadoRecuperacion(\maquinas_recreativas\Domain\Usuario\Usuario $u): string
+    {
+        return $u->getContrasenaHash() . '|' . $u->getUsuarioAsignado();
+    }
+
+    private function enviarCodigoRecuperacion(string $email): Response
+    {
+        $usuario = $this->recuperarContrasenaHandler->buscarPorCorreo($email);
+        if ($usuario) {
+            $codigo = \maquinas_recreativas\Infrastructure\Security\RecoveryToken::create(
+                $this->estadoRecuperacion($usuario),
+                (string) SECRET_KEY
+            );
+            (new \maquinas_recreativas\Infrastructure\Services\Email\BrevoEmailService())->enviar(
+                $email, '', 'Código de recuperación', "Tu código (válido 15 minutos): {$codigo}"
+            );
+        }
+        // Misma respuesta exista o no la cuenta (evita enumerar usuarios)
+        return (new Response())->json([
+            'success' => true,
+            'message' => 'Si el correo está registrado, recibirás un código de recuperación.'
+        ]);
+    }
+
+    private function codigoValido(string $email, string $codigo): bool
+    {
+        $usuario = $this->recuperarContrasenaHandler->buscarPorCorreo($email);
+        return $usuario !== null && \maquinas_recreativas\Infrastructure\Security\RecoveryToken::isValid(
+            $codigo,
+            $this->estadoRecuperacion($usuario),
+            (string) SECRET_KEY
+        );
+    }
+
+    private function codigoInvalido(): Response
+    {
+        return (new Response())->json(['success' => false, 'message' => 'Código inválido o vencido.'], 400);
+    }
+
     private function getStatusCodeForError(string $errorCode): int
     {
         $map = [

@@ -12,10 +12,10 @@ USE `test_bd_recrea_sys`;
 -- Tabla: usuario (con UUID)
 CREATE TABLE usuario (
     ID_Usuario CHAR(36) PRIMARY KEY DEFAULT (UUID()),
-    ci VARCHAR(100) NOT NULL UNIQUE,
+    ci VARCHAR(255) NOT NULL UNIQUE,
     nombre VARCHAR(50) NOT NULL,
     apellido VARCHAR(50) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
     tipo ENUM('Administrador', 'Logistica', 'Tecnico', 'Contabilidad', 'Usuario') NOT NULL,
     usuario_asignado VARCHAR(25) NOT NULL DEFAULT 'Aun no tiene',
     contrasena VARCHAR(255) NOT NULL DEFAULT 'Aun no tiene',
@@ -218,7 +218,7 @@ CREATE TABLE IF NOT EXISTS informe_distribucion (
   ID_Comercio CHAR(36) NOT NULL,
   fecha_alta DATETIME DEFAULT CURRENT_TIMESTAMP,
   fecha_baja DATETIME NULL,
-  estado ENUM('Operativa','Retirada','No operativa') DEFAULT 'Operativa',
+  estado ENUM('Operativa','Retirada','No operativa','Distribuyendose') DEFAULT 'Operativa',
   FOREIGN KEY (ID_Maquina) REFERENCES MaquinaRecreativa(ID_Maquina),
   FOREIGN KEY (ID_Usuario_Comprobador) REFERENCES usuario(ID_Usuario),
   FOREIGN KEY (ID_Comercio) REFERENCES Comercio(ID_Comercio)
@@ -467,8 +467,8 @@ CREATE PROCEDURE sp_insertar_usuario(
     IN p_id           CHAR(36),
     IN p_nombre       VARCHAR(50),
     IN p_apellido     VARCHAR(50),
-    IN p_ci           VARCHAR(100),
-    IN p_email        VARCHAR(100),
+    IN p_ci           VARCHAR(255),
+    IN p_email        VARCHAR(255),
     IN p_username     VARCHAR(25),
     IN p_contrasena   VARCHAR(255),
     IN p_tipo         ENUM('Administrador','Logistica','Tecnico','Contabilidad','Usuario'),
@@ -495,8 +495,8 @@ CREATE PROCEDURE sp_actualizar_usuario(
     IN p_id         CHAR(36),
     IN p_nombre     VARCHAR(50),
     IN p_apellido   VARCHAR(50),
-    IN p_ci         VARCHAR(100),
-    IN p_email      VARCHAR(100),
+    IN p_ci         VARCHAR(255),
+    IN p_email      VARCHAR(255),
     IN p_username   VARCHAR(25),
     IN p_contrasena VARCHAR(255),
     IN p_tipo       ENUM('Administrador','Logistica','Tecnico','Contabilidad','Usuario'),
@@ -583,7 +583,7 @@ DROP PROCEDURE IF EXISTS sp_listar_usuarios $$
 CREATE PROCEDURE sp_listar_usuarios(
     IN p_tipo   VARCHAR(20),
     IN p_estado VARCHAR(30),
-    IN p_ci     VARCHAR(100),
+    IN p_ci     VARCHAR(255),
     IN p_limit  INT,
     IN p_offset INT
 )
@@ -643,7 +643,7 @@ BEGIN
 END $$
 
 DROP PROCEDURE IF EXISTS sp_existe_ci $$
-CREATE PROCEDURE sp_existe_ci(IN p_ci VARCHAR(100), OUT p_existe TINYINT)
+CREATE PROCEDURE sp_existe_ci(IN p_ci VARCHAR(255), OUT p_existe TINYINT)
 BEGIN
     SELECT COUNT(*) INTO p_existe FROM usuario WHERE ci = p_ci;
 END $$

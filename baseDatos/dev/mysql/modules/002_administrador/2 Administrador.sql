@@ -15,7 +15,7 @@ CREATE PROCEDURE sp_actualizar_usuario(
     IN p_id CHAR(36),
     IN p_nombre VARCHAR(50),
     IN p_apellido VARCHAR(50),
-    IN p_email VARCHAR(100),
+    IN p_email VARCHAR(255),
     IN p_tipo ENUM('Administrador', 'Logistica', 'Tecnico', 'Contabilidad'),
     IN p_estado ENUM('Pendiente de asignacion', 'Activo', 'Inhabilitado'),
     IN p_usuario_asignado VARCHAR(25),
@@ -95,8 +95,8 @@ END //
 CREATE PROCEDURE sp_registrar_usuario_admin(
     IN p_nombre VARCHAR(50),
     IN p_apellido VARCHAR(50),
-    IN p_ci VARCHAR(100),
-    IN p_email VARCHAR(100),
+    IN p_ci VARCHAR(255),
+    IN p_email VARCHAR(255),
     IN p_usuario_asignado VARCHAR(25),
     IN p_tipo ENUM('Administrador', 'Logistica', 'Tecnico', 'Contabilidad'),
     IN p_estado ENUM('Pendiente de asignacion', 'Activo', 'Inhabilitado'),
@@ -142,7 +142,7 @@ END //
 
 -- Obtener usuarios con filtros
 CREATE PROCEDURE sp_obtener_usuarios_filtrados(
-    IN p_ci VARCHAR(100),
+    IN p_ci VARCHAR(255),
     IN p_estado VARCHAR(30),
     IN p_tipo VARCHAR(20),
     IN p_rango VARCHAR(10)

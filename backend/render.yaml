@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: maquinas-recreativas-api
+    runtime: docker
+    healthCheckPath: /api/public/health
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: APP_DEBUG, value: "false" }
+      - { key: DB_DRIVER, value: pgsql }
+      - { key: DB_HOST, sync: false }
+      - { key: DB_PORT, sync: false }
+      - { key: DB_NAME, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASS, sync: false }
+      - { key: SECRET_KEY, sync: false }
+      - { key: SECRET_IV, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: EMAIL_FROM_EMAIL, sync: false }
+      - { key: CORS_ALLOWED_ORIGINS, sync: false }

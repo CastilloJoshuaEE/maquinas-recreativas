@@ -63,7 +63,7 @@ class SetupTestDatabase
     {
         echo "   Creando procedimientos almacenados...\n";
         
-        $procedures = $this->getStoredProceduresSQL();
+        $procedures = $this->getStoredProceduresSQL() + $this->getProceduresFromFile();
         $successCount = 0;
         $errorCount = 0;
 
@@ -84,7 +84,23 @@ class SetupTestDatabase
 
         echo "   Procedimientos: {$successCount} creados, {$errorCount} errores\n";
     }
- /**
+     /**
+     * Completa los procedimientos que no están definidos en esta clase
+     * usando tests/sql/procedimientos.sql (copia del script de la base).
+     */
+    private function getProceduresFromFile(): array
+    {
+        $sql = file_get_contents(__DIR__ . '/sql/procedimientos.sql');
+        preg_match_all('/CREATE\s+PROCEDURE\s+`?(sp_\w+)`?.*?END\s*\$\$/is', (string) $sql, $matches, PREG_SET_ORDER);
+
+        $procedures = [];
+        foreach ($matches as $m) {
+            $procedures[$m[1]] = preg_replace('/\s*\$\$$/', '', $m[0]);
+        }
+        return $procedures;
+    }
+
+/**
      * Crea los triggers
      */
     private function createTriggers(): void
@@ -256,8 +272,8 @@ CREATE PROCEDURE sp_insertar_usuario(
     IN p_id           CHAR(36),
     IN p_nombre       VARCHAR(50),
     IN p_apellido     VARCHAR(50),
-    IN p_ci           VARCHAR(100),
-    IN p_email        VARCHAR(100),
+    IN p_ci           VARCHAR(255),
+    IN p_email        VARCHAR(255),
     IN p_username     VARCHAR(25),
     IN p_contrasena   VARCHAR(255),
     IN p_tipo         ENUM('Administrador','Logistica','Tecnico','Contabilidad','Usuario'),
@@ -283,8 +299,8 @@ CREATE PROCEDURE sp_actualizar_usuario(
     IN p_id         CHAR(36),
     IN p_nombre     VARCHAR(50),
     IN p_apellido   VARCHAR(50),
-    IN p_ci         VARCHAR(100),
-    IN p_email      VARCHAR(100),
+    IN p_ci         VARCHAR(255),
+    IN p_email      VARCHAR(255),
     IN p_username   VARCHAR(25),
     IN p_contrasena VARCHAR(255),
     IN p_tipo       ENUM('Administrador','Logistica','Tecnico','Contabilidad','Usuario'),
@@ -366,7 +382,7 @@ END",
 CREATE PROCEDURE sp_listar_usuarios(
     IN p_tipo   VARCHAR(20),
     IN p_estado VARCHAR(30),
-    IN p_ci     VARCHAR(100),
+    IN p_ci     VARCHAR(255),
     IN p_limit  INT,
     IN p_offset INT
 )
@@ -424,7 +440,7 @@ BEGIN
 END",
 
             'sp_existe_ci' => "
-CREATE PROCEDURE sp_existe_ci(IN p_ci VARCHAR(100), OUT p_existe TINYINT)
+CREATE PROCEDURE sp_existe_ci(IN p_ci VARCHAR(255), OUT p_existe TINYINT)
 BEGIN
     SELECT COUNT(*) INTO p_existe FROM usuario WHERE ci = p_ci;
 END",

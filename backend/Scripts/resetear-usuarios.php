@@ -11,7 +11,7 @@
 require_once __DIR__ . '/../vendor/autoload.php';
 
 // Cargar el EnvManager
-require_once __DIR__ . '/../Config/env.php';
+require_once __DIR__ . '/../config/env.php';
 use maquinas_recreativas\Config\EnvManager;
 // Cargar variables de entorno
 EnvManager::load();
@@ -54,7 +54,7 @@ $database = new Database();
 $connection = $database->getConnection();
 
 // Eliminar lock file
-$lockFile = __DIR__ . '/../Config/.usuarios_iniciales.lock';
+$lockFile = __DIR__ . '/../config/.usuarios_iniciales.lock';
 if (file_exists($lockFile)) {
     unlink($lockFile);
     echo " Lock file eliminado\n";

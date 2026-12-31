@@ -95,6 +95,7 @@ class SmokeReporteTest extends SmokeTestCase
     {
         $response = $this->makeRequest('POST', '/reportes/crear', [
             'descripcion' => 'Reporte para cambiar estado',
+            'idUsuarioDestinatario' => $this->testUserId,
         ]);
 
         if (!$this->isSuccessResponse($response)) {

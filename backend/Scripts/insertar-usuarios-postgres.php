@@ -8,7 +8,7 @@
 // =============================================
 // CARGAR CONSTANTES Y AUTOLOAD
 // =============================================
-$constantsPath = __DIR__ . '/../Config/constants.php';
+$constantsPath = __DIR__ . '/../config/constants.php';
 if (file_exists($constantsPath)) {
     require_once $constantsPath;
 }

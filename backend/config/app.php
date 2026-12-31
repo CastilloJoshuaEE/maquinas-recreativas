@@ -1,6 +1,6 @@
 <?php
 /**
- * backend/Config/app.php
+ * backend/config/app.php
  *
  * Configuración general de la aplicación
  * 
@@ -104,8 +104,8 @@ if (!defined('API_BASE_PATH')) {
 // CONFIGURACIÓN DE CORS
 // =============================================
 
-if (file_exists(__DIR__ . '/../bootstrap/cors.php')) {
-    require_once __DIR__ . '/../bootstrap/cors.php';
+if (file_exists(__DIR__ . '/../Bootstrap/cors.php')) {
+    require_once __DIR__ . '/../Bootstrap/cors.php';
 }
 
 if (defined('CORS_ALLOWED_ORIGINS')) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * backend/Config/constants.php
+ * backend/config/constants.php
  * Archivo de constantes globales del sistema
  * 
  * @package Config

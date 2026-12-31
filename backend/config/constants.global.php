@@ -1,6 +1,6 @@
 <?php
 /**
- * backend/Config/constants.global.php
+ * backend/config/constants.global.php
  * 
  * Define constantes globales a partir de EnvManager
  * Este archivo debe cargarse DESPUÉS de EnvManager::load()

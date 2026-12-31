@@ -44,7 +44,7 @@ require_once $autoloadPath;
 // =============================================
 // 4. DETECTAR ENTORNO Y CARGAR ENVMANAGER
 // =============================================
-require_once BASE_PATH . '/Config/env.php';
+require_once BASE_PATH . '/config/env.php';
 
 // EnvManager detecta automáticamente testing / development / production
 // y define TEST_ENVIRONMENT si corresponde.
@@ -53,36 +53,36 @@ require_once BASE_PATH . '/Config/env.php';
 // =============================================
 // 5. CONSTANTES GLOBALES
 // =============================================
-require_once BASE_PATH . '/Config/constants.global.php';
-require_once BASE_PATH . '/Config/constants.php';
+require_once BASE_PATH . '/config/constants.global.php';
+require_once BASE_PATH . '/config/constants.php';
 
 // =============================================
 // 6. CORS
 // =============================================
-if (file_exists(BASE_PATH . '/bootstrap/cors.php')) {
-    require_once BASE_PATH . '/bootstrap/cors.php';
+if (file_exists(BASE_PATH . '/Bootstrap/cors.php')) {
+    require_once BASE_PATH . '/Bootstrap/cors.php';
 }
 
 // =============================================
 // 7. CONFIGURACIÓN DE LA APLICACIÓN
 // =============================================
-require_once BASE_PATH . '/Config/app.php';
+require_once BASE_PATH . '/config/app.php';
 
 // =============================================
 // 8. CONFIGURACIÓN DE SESIÓN
 // =============================================
-if (file_exists(BASE_PATH . '/bootstrap/session.php')) {
-    require_once BASE_PATH . '/bootstrap/session.php';
+if (file_exists(BASE_PATH . '/Bootstrap/session.php')) {
+    require_once BASE_PATH . '/Bootstrap/session.php';
 }
 
 // =============================================
 // 9. HEADERS DE SEGURIDAD
 // =============================================
-if (file_exists(BASE_PATH . '/bootstrap/security.php')) {
-    require_once BASE_PATH . '/bootstrap/security.php';
+if (file_exists(BASE_PATH . '/Bootstrap/security.php')) {
+    require_once BASE_PATH . '/Bootstrap/security.php';
 }
-if (file_exists(BASE_PATH . '/bootstrap/rate_limit.php')) {
-    require_once BASE_PATH . '/bootstrap/rate_limit.php';
+if (file_exists(BASE_PATH . '/Bootstrap/rate_limit.php')) {
+    require_once BASE_PATH . '/Bootstrap/rate_limit.php';
 }
 
 // =============================================
@@ -95,15 +95,15 @@ if (\maquinas_recreativas\Config\EnvManager::isTesting() && !defined('TEST_ENVIR
 // =============================================
 // 11. INICIALIZAR CONTENEDOR DE DEPENDENCIAS
 // =============================================
-if (file_exists(BASE_PATH . '/Config/dependencies.php')) {
-    require_once BASE_PATH . '/Config/dependencies.php';
+if (file_exists(BASE_PATH . '/config/dependencies.php')) {
+    require_once BASE_PATH . '/config/dependencies.php';
 }
 
 // =============================================
 // 12. CARGAR REDIS
 // =============================================
-if (file_exists(BASE_PATH . '/bootstrap/redis.php')) {
-    require_once BASE_PATH . '/bootstrap/redis.php';
+if (file_exists(BASE_PATH . '/Bootstrap/redis.php')) {
+    require_once BASE_PATH . '/Bootstrap/redis.php';
 }
 
 error_log("Bootstrap: Aplicación inicializada correctamente");

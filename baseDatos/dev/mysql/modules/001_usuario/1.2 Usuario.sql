@@ -6,8 +6,8 @@ DELIMITER //
 CREATE PROCEDURE sp_registrar_usuario(
     IN p_nombre VARCHAR(50),
     IN p_apellido VARCHAR(50),
-    IN p_ci VARCHAR(100),
-    IN p_email VARCHAR(100),
+    IN p_ci VARCHAR(255),
+    IN p_email VARCHAR(255),
     IN p_usuario_asignado VARCHAR(25),
     IN p_contrasena VARCHAR(255),
     IN p_tipo ENUM('Administrador', 'Logistica', 'Tecnico', 'Contabilidad', 'Usuario'),
@@ -60,7 +60,7 @@ BEGIN
     COMMIT;
 END //
 CREATE PROCEDURE sp_buscar_usuario_por_email(
-    IN p_email VARCHAR(100)
+    IN p_email VARCHAR(255)
 )
 BEGIN
     SELECT * 
@@ -131,8 +131,8 @@ CREATE PROCEDURE sp_actualizar_perfil(
     IN p_id CHAR(36),
     IN p_nombre VARCHAR(50),
     IN p_apellido VARCHAR(50),
-    IN p_email VARCHAR(100),
-    IN p_ci VARCHAR(100),
+    IN p_email VARCHAR(255),
+    IN p_ci VARCHAR(255),
     IN p_tipo VARCHAR(20),
     IN p_estado VARCHAR(30),
     IN p_especialidad VARCHAR(20),
@@ -199,7 +199,7 @@ END //
 
 -- Procedimiento para recuperar contraseña (modificado para UUID)
 CREATE PROCEDURE sp_recuperar_contrasena(
-    IN p_email VARCHAR(100),
+    IN p_email VARCHAR(255),
     IN p_nueva_contrasena VARCHAR(255),
     OUT p_resultado BOOLEAN
 )

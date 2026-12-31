@@ -14,3 +14,8 @@ tests/coverage/
 .idea/
 .vscode/
 .env.docker
+# Secretos y pruebas fuera de la imagen
+.env*
+**/.env*
+tests/
+Dockerfile.dev

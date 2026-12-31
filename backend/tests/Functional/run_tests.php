@@ -10,8 +10,8 @@ set_time_limit(600);
 
 define('BASE_PATH', realpath(__DIR__ . '/../..'));
 
-if (file_exists(BASE_PATH . '/Config/constants.php')) {
-    require_once BASE_PATH . '/Config/constants.php';
+if (file_exists(BASE_PATH . '/config/constants.php')) {
+    require_once BASE_PATH . '/config/constants.php';
 }
 if (file_exists(BASE_PATH . '/Infrastructure/Security/CifradoHelper.php')) {
     require_once BASE_PATH . '/Infrastructure/Security/CifradoHelper.php';

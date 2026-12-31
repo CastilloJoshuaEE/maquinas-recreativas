@@ -18,13 +18,13 @@ if (!file_exists($autoloadPath)) {
 require_once $autoloadPath;
 
 // Cargar configuración
-$bootstrapEnv = $projectRoot . '/Config/env.php';
+$bootstrapEnv = $projectRoot . '/config/env.php';
 if (!file_exists($bootstrapEnv)) {
     die("Error: No se encuentra Config/env.php en: " . $bootstrapEnv . "\n");
 }
 require_once $bootstrapEnv;
 
-$configConstants = $projectRoot . '/Config/constants.php';
+$configConstants = $projectRoot . '/config/constants.php';
 if (!file_exists($configConstants)) {
     die("Error: No se encuentra config/constants.php en: " . $configConstants . "\n");
 }

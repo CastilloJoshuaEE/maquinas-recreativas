@@ -21,10 +21,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- =============================================
 CREATE TABLE usuario (
     ID_Usuario UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    ci VARCHAR(100) NOT NULL UNIQUE,
+    ci VARCHAR(255) NOT NULL UNIQUE,
     nombre VARCHAR(50) NOT NULL,
     apellido VARCHAR(50) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
     tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('Administrador', 'Logistica', 'Tecnico', 'Contabilidad', 'Usuario')),
     usuario_asignado VARCHAR(25) NOT NULL DEFAULT 'Aun no tiene' UNIQUE,
     contrasena VARCHAR(255) NOT NULL DEFAULT 'Aun no tiene',
@@ -265,7 +265,7 @@ CREATE TABLE informe_distribucion (
   ID_Comercio UUID NOT NULL,
   fecha_alta TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   fecha_baja TIMESTAMP NULL,
-  estado VARCHAR(15) DEFAULT 'Operativa' CHECK (estado IN ('Operativa','Retirada','No operativa')),
+  estado VARCHAR(15) DEFAULT 'Operativa' CHECK (estado IN ('Operativa','Retirada','No operativa','Distribuyendose')),
   FOREIGN KEY (ID_Maquina) REFERENCES MaquinaRecreativa(ID_Maquina),
   FOREIGN KEY (ID_Usuario_Comprobador) REFERENCES usuario(ID_Usuario),
   FOREIGN KEY (ID_Comercio) REFERENCES Comercio(ID_Comercio)
@@ -426,10 +426,10 @@ SELECT tipo, COUNT(*) as cantidad FROM componente GROUP BY tipo;
 CREATE OR REPLACE FUNCTION sp_buscar_usuario_por_username(p_username VARCHAR(25))
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -464,10 +464,10 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION sp_buscar_usuario_por_email(p_email VARCHAR(255))
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -502,10 +502,10 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION sp_buscar_usuario_por_id(p_id UUID)
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -541,8 +541,8 @@ CREATE OR REPLACE FUNCTION sp_insertar_usuario(
     p_id UUID,
     p_nombre VARCHAR(50),
     p_apellido VARCHAR(50),
-    p_ci VARCHAR(100),
-    p_email VARCHAR(100),
+    p_ci VARCHAR(255),
+    p_email VARCHAR(255),
     p_username VARCHAR(25),
     p_contrasena VARCHAR(255),
     p_tipo VARCHAR(20),
@@ -565,8 +565,8 @@ CREATE OR REPLACE FUNCTION sp_actualizar_usuario(
     p_id UUID,
     p_nombre VARCHAR(50),
     p_apellido VARCHAR(50),
-    p_ci VARCHAR(100),
-    p_email VARCHAR(100),
+    p_ci VARCHAR(255),
+    p_email VARCHAR(255),
     p_username VARCHAR(25),
     p_contrasena VARCHAR(255),
     p_tipo VARCHAR(20),
@@ -641,16 +641,16 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION sp_listar_usuarios(
     p_tipo VARCHAR(20),
     p_estado VARCHAR(30),
-    p_ci VARCHAR(100),
+    p_ci VARCHAR(255),
     p_limit INT,
     p_offset INT
 )
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -693,10 +693,10 @@ CREATE OR REPLACE FUNCTION sp_listar_usuarios_por_tipo(
 )
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -736,7 +736,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- 1.13 Verificar existencia por CI
-CREATE OR REPLACE FUNCTION sp_existe_ci(p_ci VARCHAR(100))
+CREATE OR REPLACE FUNCTION sp_existe_ci(p_ci VARCHAR(255))
 RETURNS INTEGER AS $$
 DECLARE
     v_existe INTEGER;
@@ -915,10 +915,10 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION sp_tecnicos_disponibles_por_especialidad(p_especialidad VARCHAR(20))
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),
@@ -2081,10 +2081,10 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION sp_usuarios_chat(p_id_usuario UUID)
 RETURNS TABLE(
     ID_Usuario UUID,
-    ci VARCHAR(100),
+    ci VARCHAR(255),
     nombre VARCHAR(50),
     apellido VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(255),
     tipo VARCHAR(20),
     usuario_asignado VARCHAR(25),
     contrasena VARCHAR(255),

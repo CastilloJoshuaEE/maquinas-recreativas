@@ -6,6 +6,7 @@ require_once __DIR__ . '/SmokeTestCase.php';
 class SmokeMaquinaTest extends SmokeTestCase
 {
     private ?string $comercioId = null;
+    private string $comercioError = '';
     private ?string $ensambladorId = null;
     private ?string $comprobadorId = null;
 
@@ -22,18 +23,6 @@ protected function setUp(): void
         // Guardar el ID del ensamblador para usarlo después
         $this->ensambladorId = $this->testUserId;
 
-        // 2. Crear comercio
-        $response = $this->makeRequest('POST', '/comercio/register', [
-            'nombre'    => 'Comercio Smoke ' . time(),
-            'tipo'      => 'Minorista',
-            'direccion' => 'Calle Smoke 123',
-            'telefono'  => '0999' . rand(100000, 999999),
-        ]);
-
-        if ($this->isSuccessResponse($response)) {
-            $this->comercioId = $response['idComercio'] ?? null;
-        }
-        
         // 3. Crear un técnico comprobador para asignarlo a la máquina
         // Primero cerramos sesión del ensamblador
         $this->makeRequest('POST', '/usuario/logout', []);
@@ -44,6 +33,21 @@ protected function setUp(): void
         
         // Login como admin para crear usuario
         $this->loginAsAdmin();
+
+        // Crear comercio (requiere rol Logistica o Administrador)
+        $response = $this->makeRequest('POST', '/comercio/register', [
+            'nombre'    => 'Comercio Smoke ' . uniqid(),
+            'tipo'      => 'Minorista',
+            'direccion' => 'Calle Smoke 123',
+            'telefono'  => '0999' . rand(100000, 999999),
+        ]);
+
+        if ($this->isSuccessResponse($response)) {
+            $this->comercioId = $response['idComercio'] ?? null;
+        } else {
+            $this->comercioError = json_encode($response);
+        }
+        
         $registerResp = $this->makeRequest('POST', '/administrador/usuarios', $comprobadorData);
         
         if ($this->isSuccessResponse($registerResp)) {
@@ -75,7 +79,7 @@ protected function setUp(): void
      */
     public function sePuedeRegistrarUnaMaquina()
     {
-        $this->assertNotNull($this->comercioId, 'Comercio no creado en setUp');
+        $this->assertNotNull($this->comercioId, 'Comercio no creado: ' . $this->comercioError);
         $this->assertNotNull($this->ensambladorId, 'Ensamblador no creado en setUp');
         $this->assertNotNull($this->comprobadorId, 'Comprobador no creado en setUp');
 
@@ -102,6 +106,8 @@ protected function setUp(): void
         $this->assertNotNull($carcasaId, 'No se recibió ID de carcasa');
 
         // Registrar la máquina - INCLUYENDO idEnsamblador e idComprobador
+        // El registro lo hace Logistica o Administrador, no el técnico
+        $this->loginAsAdmin();
         $response = $this->makeRequest('POST', '/maquina/register', [
             'nombre'         => 'Maquina Smoke ' . time(),
             'tipo'           => 'Arcade',

@@ -1,7 +1,7 @@
 <?php
 // tests/Functional/HttpTestCase.php
 
-require_once __DIR__ . '/../../Config/constants.php';
+require_once __DIR__ . '/../../config/constants.php';
 require_once __DIR__ . '/../../Infrastructure/Security/CifradoHelper.php';
 
 abstract class HttpTestCase {

@@ -45,7 +45,7 @@ class App
     {
         $this->config = [
             'env' => defined('APP_ENV') ? APP_ENV : 'production',
-            'debug' => defined('APP_DEBUG') ? APP_DEBUG : false,
+            'debug' => defined('APP_DEBUG') && APP_DEBUG && defined('APP_ENV') && APP_ENV !== 'production',
             'timezone' => date_default_timezone_get(),
             'db_driver' => defined('DB_DRIVER') ? DB_DRIVER : 'pgsql'
         ];
@@ -158,7 +158,7 @@ class App
             'GET',
             $this->apiBasePath . '/usuario/perfil',
             [\maquinas_recreativas\Interfaces\Http\Controllers\UsuarioController::class, 'getProfile'],
-            ['auth']
+            []
         );
         error_log("Ruta registrada: GET " . $this->apiBasePath . "/usuario/perfil");
 
@@ -266,6 +266,29 @@ class App
                         ['success' => false, 'message' => 'Endpoint no encontrado: ' . $path],
                         404
                     );
+                }
+
+                // CSRF: en producción solo los orígenes permitidos pueden modificar datos
+                $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+                if (
+                    !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)
+                    && $origin !== ''
+                    && \maquinas_recreativas\Config\EnvManager::isProduction()
+                    && !in_array($origin, defined('CORS_ALLOWED_ORIGINS') ? (array) CORS_ALLOWED_ORIGINS : [], true)
+                ) {
+                    return (new Response())->json(['success' => false, 'message' => 'Origen no permitido'], 403);
+                }
+
+                $denied = AccessPolicy::check(
+                    $method,
+                    $path,
+                    $this->apiBasePath,
+                    isset($_SESSION['ID_Usuario']) ? (string) $_SESSION['ID_Usuario'] : null,
+                    $_SESSION['rol'] ?? null,
+                    \maquinas_recreativas\Config\EnvManager::isProduction()
+                );
+                if ($denied !== null) {
+                    return (new Response())->json(['success' => false, 'message' => $denied[1]], $denied[0]);
                 }
 
                 $routePipeline = new MiddlewarePipeline();

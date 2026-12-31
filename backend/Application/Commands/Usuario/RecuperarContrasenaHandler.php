@@ -38,6 +38,11 @@ final class RecuperarContrasenaHandler implements CommandHandler
      * @return void
      * @throws DomainException
      */
+    public function buscarPorCorreo(string $email): ?\maquinas_recreativas\Domain\Usuario\Usuario
+    {
+        return $this->usuarioRepository->findByEmail(CifradoHelper::encriptar($email));
+    }
+
     public function handle(Command  $command): void
     {
         // Validar la nueva contraseña
